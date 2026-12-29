@@ -73,14 +73,14 @@ private slots:
         auto splitCmd = std::make_unique<SplitClipCommand>("seq-1", "c1", RationalTime{40, 24}, "c1b");
         QVERIFY(stack.execute(std::move(splitCmd), p).ok());
         QCOMPARE(p.sequences[0].tracks[0].clips.size(), size_t{3});
-        QCOMPARE(*p.sequences[0].tracks[0].findClip("c1")->timelineEnd(), RationalTime{40, 24});
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.start, RationalTime{40, 24});
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.duration, RationalTime{60, 24});
+        QCOMPARE(*p.sequences[0].tracks[0].findClip("c1")->timelineEnd(), (RationalTime{40, 24}));
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.start, (RationalTime{40, 24}));
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.duration, (RationalTime{60, 24}));
 
         // Head-trim c1b by +10 frames -> timelineStart 50, sourceStart 50, dur 50.
         QVERIFY(stack.execute(std::make_unique<TrimClipCommand>("seq-1", "c1b", TrimEdge::In, RationalTime{10, 24}), p).ok());
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->timelineStart, RationalTime{50, 24});
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.duration, RationalTime{50, 24});
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->timelineStart, (RationalTime{50, 24}));
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c1b")->sourceRange.duration, (RationalTime{50, 24}));
 
         // Move c2 to track v2 at frame 10.
         QVERIFY(stack.execute(std::make_unique<MoveClipCommand>("seq-1", "c2", RationalTime{10, 24}, "v2"), p).ok());
@@ -100,7 +100,7 @@ private slots:
             QVERIFY(stack.redo(p).ok());
         }
         QVERIFY(p.sequences[0].tracks[0].findClip("c1b") != nullptr);
-        QCOMPARE(p.sequences[0].tracks[1].findClip("c2")->timelineStart, RationalTime{10, 24});
+        QCOMPARE(p.sequences[0].tracks[1].findClip("c2")->timelineStart, (RationalTime{10, 24}));
         QVERIFY(validateProject(p).isValid());
     }
 
@@ -122,13 +122,13 @@ private slots:
         QVERIFY(stack.execute(std::make_unique<DeleteClipCommand>("seq-1", "c2", DeleteMode::Ripple), p).ok());
         QCOMPARE(p.sequences[0].tracks[0].clips.size(), size_t{2});
         QCOMPARE(p.sequences[0].tracks[0].transitions.size(), size_t{0});
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c3")->timelineStart, RationalTime{20, 24});
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c3")->timelineStart, (RationalTime{20, 24}));
 
         // Undo restores c2, c3 position, and tr-1 identically.
         QVERIFY(stack.undo(p).ok());
         QCOMPARE(p.sequences[0].tracks[0].clips.size(), size_t{3});
         QCOMPARE(p.sequences[0].tracks[0].transitions.size(), size_t{1});
-        QCOMPARE(p.sequences[0].tracks[0].findClip("c3")->timelineStart, RationalTime{50, 24});
+        QCOMPARE(p.sequences[0].tracks[0].findClip("c3")->timelineStart, (RationalTime{50, 24}));
     }
 
     void coalescingRespectsSavedBoundary() {

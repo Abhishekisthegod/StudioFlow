@@ -78,7 +78,7 @@ private slots:
         QCOMPARE(v1->clipAt(RationalTime{24023, 24000})->id, std::string("clip-1"));
         QCOMPARE(v1->clipAt(RationalTime{24024, 24000})->id, std::string("clip-2"));
         QVERIFY(v1->clipAt(RationalTime{72072, 24000}) == nullptr);
-        QCOMPARE(seq->duration(), RationalTime{72072, 24000});
+        QCOMPARE(seq->duration(), (RationalTime{72072, 24000}));
     }
 
     void speedRatioScalesTimelineDuration() {
@@ -89,32 +89,32 @@ private slots:
         clip.timelineStart = RationalTime{0, 24};
         clip.speedRatio = RationalRate{2, 1};  // 2x faster -> half duration on timeline.
 
-        QCOMPARE(*clip.timelineDuration(), RationalTime{24, 24});
-        QCOMPARE(*clip.timelineEnd(), RationalTime{24, 24});
+        QCOMPARE(*clip.timelineDuration(), (RationalTime{24, 24}));
+        QCOMPARE(*clip.timelineEnd(), (RationalTime{24, 24}));
 
         // Odd-duration clip at 2x speed: 47/24 scaled by 1/2 rounds to 24/24 (keeps source timescale).
         Clip oddDouble = clip;
         oddDouble.sourceRange.duration = RationalTime{47, 24};
-        QCOMPARE(*oddDouble.timelineDuration(), RationalTime{24, 24});
+        QCOMPARE(*oddDouble.timelineDuration(), (RationalTime{24, 24}));
         QCOMPARE(oddDouble.timelineDuration()->timescale, int64_t{24});
 
         // Slow motion 1/2x speed on odd duration is exact: 47/24 scaled by 2/1 = 94/24.
         Clip oddHalfSpeed = clip;
         oddHalfSpeed.sourceRange.duration = RationalTime{47, 24};
         oddHalfSpeed.speedRatio = RationalRate{1, 2};
-        QCOMPARE(*oddHalfSpeed.timelineDuration(), RationalTime{94, 24});
+        QCOMPARE(*oddHalfSpeed.timelineDuration(), (RationalTime{94, 24}));
 
         // Fractional 3/2x speed on 10/24 -> 10 * (2/3) = 6.666... -> rounds to 7/24.
         Clip fracSpeed = clip;
         fracSpeed.sourceRange.duration = RationalTime{10, 24};
         fracSpeed.speedRatio = RationalRate{3, 2};
-        QCOMPARE(*fracSpeed.timelineDuration(), RationalTime{7, 24});
+        QCOMPARE(*fracSpeed.timelineDuration(), (RationalTime{7, 24}));
 
         // Exact fractional multiple: 9/24 at 3/2x speed -> 9 * (2/3) = 6/24 exactly.
         Clip fracExact = clip;
         fracExact.sourceRange.duration = RationalTime{9, 24};
         fracExact.speedRatio = RationalRate{3, 2};
-        QCOMPARE(*fracExact.timelineDuration(), RationalTime{6, 24});
+        QCOMPARE(*fracExact.timelineDuration(), (RationalTime{6, 24}));
     }
 
     void transitionValidationGuarantees() {

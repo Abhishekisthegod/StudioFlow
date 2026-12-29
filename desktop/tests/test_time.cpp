@@ -203,11 +203,11 @@ private slots:
         // Exact cases stay lossless.
         QCOMPARE(
             *RationalTime::scale(RationalTime{48, 24}, RationalRate{1, 2}, RoundingMode::Nearest),
-            RationalTime{24, 24}
+            (RationalTime{24, 24})
         );
         QCOMPARE(
             *RationalTime::scale(RationalTime{47, 24}, RationalRate{2, 1}, RoundingMode::Nearest),
-            RationalTime{94, 24}
+            (RationalTime{94, 24})
         );
 
         // Odd duration at 2x speed (factor 1/2): 47/24 * 1/2 = 23.5/24 -> rounds to 24/24 under Nearest

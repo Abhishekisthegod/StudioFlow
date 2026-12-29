@@ -98,11 +98,11 @@ private slots:
 
         QCOMPARE(p.assets.size(), size_t{1});
         QCOMPARE(p.assets[0].fingerprint.sizeBytes, int64_t{10'000'000'000'000'000});
-        QCOMPARE(*p.assets[0].probe.frameRate, RationalRate{24000, 1001});
+        QCOMPARE(*p.assets[0].probe.frameRate, (RationalRate{24000, 1001}));
         QCOMPARE(p.assets[0].extraFields.value(QStringLiteral("reel")).toString(), QStringLiteral("A001"));
 
-        QCOMPARE(p.sequences[0].frameRate, RationalRate{24000, 1001});
-        QCOMPARE(p.sequences[0].tracks[0].clips[0].sourceRange.start, RationalTime{1001, 24000});
+        QCOMPARE(p.sequences[0].frameRate, (RationalRate{24000, 1001}));
+        QCOMPARE(p.sequences[0].tracks[0].clips[0].sourceRange.start, (RationalTime{1001, 24000}));
         QCOMPARE(p.sequences[0].tracks[0].clips[0].extraFields.value(QStringLiteral("custom_tag")).toString(), QStringLiteral("hero"));
         QCOMPARE(p.sequences[0].markers.size(), size_t{1});
     }
