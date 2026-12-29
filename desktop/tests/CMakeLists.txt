@@ -20,3 +20,22 @@ studioflow_add_test(test_media_core test_media_core.cpp studioflow_media)
 studioflow_add_test(test_media_cache test_media_cache.cpp studioflow_media)
 studioflow_add_test(test_media_pipeline test_media_pipeline.cpp studioflow_media)
 studioflow_add_test(test_media_relink test_media_relink.cpp studioflow_media)
+
+if(STUDIOFLOW_ENABLE_FFMPEG)
+    studioflow_add_test(test_media_ffmpeg test_media_ffmpeg.cpp studioflow_media_ffmpeg)
+
+    foreach(_sf_dll IN LISTS STUDIOFLOW_FFMPEG_RUNTIME_DLLS)
+        add_custom_command(TARGET test_media_ffmpeg POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${_sf_dll}"
+                "$<TARGET_FILE_DIR:test_media_ffmpeg>"
+            COMMENT "Copying FFmpeg runtime DLL ${_sf_dll} next to test_media_ffmpeg"
+        )
+    endforeach()
+
+    if(EXISTS "${STUDIOFLOW_FFMPEG_BIN_PATH}")
+        set_tests_properties(test_media_ffmpeg PROPERTIES
+            ENVIRONMENT "STUDIOFLOW_FFMPEG_BIN=${STUDIOFLOW_FFMPEG_BIN_PATH}"
+        )
+    endif()
+endif()

@@ -88,3 +88,8 @@ add_library(studioflow_media STATIC
 target_include_directories(studioflow_media PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(studioflow_media PUBLIC studioflow_common studioflow_time Qt6::Core)
 studioflow_enable_warnings(studioflow_media)
+
+# 6. Optional M2b LGPL FFmpeg media backend (strictly isolated; OFF by default)
+if(STUDIOFLOW_ENABLE_FFMPEG)
+    add_subdirectory(media/ffmpeg)
+endif()

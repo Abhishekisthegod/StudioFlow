@@ -63,6 +63,7 @@ See [docs/development-setup.md](docs/development-setup.md) for complete setup in
 - [Architecture Overview](docs/architecture.md)
 - [Windows Media Engine Architecture](docs/media-engine-architecture.md)
 - [M2 Media Ingestion & Asset Management Architecture](docs/m2-media-ingestion-architecture.md)
+- [M2b FFmpeg LGPL Integration Architecture](docs/m2b-ffmpeg-architecture.md)
 - [Third-Party Notices & Compliance Checklist](docs/third-party-notices.md)
 - [API Overview](docs/api-overview.md)
 - [Development Setup](docs/development-setup.md)

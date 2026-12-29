@@ -2,7 +2,7 @@
 
 This document plans **Milestone 2 (M2)** of StudioFlow's Windows desktop engine following the same architecture-first approach used for M1. It incorporates all architectural review amendments (independent `studioflow_common`, FFmpeg provenance & compliance checklist, strict hashing rules, hardened two-lane pipeline, and byte-level `.sfpk` v1 specification).
 
-> **Status:** **M2a approved and in progress** (amendments incorporated; M2b and M2c remain **not started** pending M2a review and validation).
+> **Status:** **M2a complete & CI-verified** (9/9 QtTest suites green on Windows MSVC x64 + Qt 6.8.1). **M2b detailed architecture plan:** see [m2b-ffmpeg-architecture.md](m2b-ffmpeg-architecture.md) (awaiting approval). M2c remains **not started**.
 > **Prerequisite:** M1 Core Editing Foundation is complete and green on Windows CI (`desktop-windows`, 5/5 QtTest suites) and Linux/PostgreSQL CI (`backend`, 7/7 pytest).
 
 ---

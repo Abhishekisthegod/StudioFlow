@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(STUDIOFLOW_BUILD_TESTS "Build StudioFlow QtTest unit tests" ON)
+option(STUDIOFLOW_ENABLE_FFMPEG "Build optional LGPL FFmpeg media backend (M2b)" OFF)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS
     Core
