@@ -62,6 +62,8 @@ See [docs/development-setup.md](docs/development-setup.md) for complete setup in
 
 - [Architecture Overview](docs/architecture.md)
 - [Windows Media Engine Architecture](docs/media-engine-architecture.md)
+- [M2 Media Ingestion & Asset Management Architecture](docs/m2-media-ingestion-architecture.md)
+- [Third-Party Notices & Compliance Checklist](docs/third-party-notices.md)
 - [API Overview](docs/api-overview.md)
 - [Development Setup](docs/development-setup.md)
 - Architecture Decision Records:
@@ -69,6 +71,7 @@ See [docs/development-setup.md](docs/development-setup.md) for complete setup in
   - [ADR 0002 — Backend Persistence & Migrations](docs/decisions/0002-backend-persistence.md)
   - [ADR 0003 — Client–Backend Contract](docs/decisions/0003-client-backend-contract.md)
   - [ADR 0004 — Windows Media Engine Core Decisions](docs/decisions/0004-rational-time-and-media-engine.md)
+  - [ADR 0005 — M2 FFmpeg Integration & Cache Format](docs/decisions/0005-ffmpeg-integration-and-m2-media.md)
 
 ## Status
 

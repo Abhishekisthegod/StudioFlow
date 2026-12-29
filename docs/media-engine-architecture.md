@@ -2,7 +2,7 @@
 
 This document designs the **client-side editing and playback engine** for the Windows desktop application (`desktop/`) prior to implementation. It defines module boundaries, threading rules, exact time math, data models, A/V synchronization, GPU preview compositing, project serialization, and undo/redo command semantics.
 
-> **Status:** **Phase M1 implemented** (`desktop/engine/{time,timeline,commands,project}` + QtTest suites; not yet compiled locally pending MSVC/CMake/Qt install). Phases M2–M6 remain design blueprint only (no FFmpeg, GPU, playback, or rendering yet).
+> **Status:** **Phase M1 complete & CI-verified** (`desktop/engine/{time,timeline,commands,project}`, 5/5 QtTest suites green on Windows MSVC x64 + Qt 6.8.1). **Phase M2 architecture plan:** see [m2-media-ingestion-architecture.md](m2-media-ingestion-architecture.md) and [ADR 0005](decisions/0005-ffmpeg-integration-and-m2-media.md). Phases M3–M6 remain design blueprint only.
 
 ---
 
