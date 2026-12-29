@@ -190,9 +190,23 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          $exe = ".\build\windows-msvc-release\tests\test_media_ffmpeg.exe"
-          if (Test-Path $exe) {
-              & $exe -v1 -o -,txt
+          $exe = ".\build\windows-msvc-release\test_media_ffmpeg.exe"
+          if (-not (Test-Path $exe)) {
+              $found = Get-ChildItem -Path ".\build" -Recurse -Filter "test_media_ffmpeg.exe" | Select-Object -First 1
+              if ($found) { $exe = $found.FullName }
+          }
+          if ($exe -and (Test-Path $exe)) {
+              Write-Host "Running $exe"
+              $logFile = Join-Path $env:RUNNER_TEMP "test_media_ffmpeg_report.txt"
+              & $exe -v1 -o "$logFile,txt"
+              Write-Host "test_media_ffmpeg exit code: $LASTEXITCODE"
+              if (Test-Path $logFile) {
+                  Get-Content -Path $logFile
+              } else {
+                  Write-Host "No QtTest report file generated!"
+              }
+          } else {
+              Write-Host "test_media_ffmpeg.exe not found under .\build!"
           }
       - name: Smoke check CLI config flag
         run: .\build\windows-msvc-release\studioflow.exe --check-config --backend-url http://127.0.0.1:8000

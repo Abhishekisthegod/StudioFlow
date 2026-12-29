@@ -8,7 +8,7 @@ function(studioflow_add_test target_name source_file)
     else()
         target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic)
     endif()
-    add_test(NAME ${target_name} COMMAND ${target_name} -o -,txt)
+    add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
 
 studioflow_add_test(test_app_config test_app_config.cpp studioflow_core)
