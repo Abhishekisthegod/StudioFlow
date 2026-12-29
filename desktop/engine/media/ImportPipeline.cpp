@@ -57,7 +57,7 @@ void ImportPipeline::setEventCallback(EventCallback callback) {
     m_onEvent = std::move(callback);
 }
 
-void ImportPipeline::emit(const ImportEvent &ev) {
+void ImportPipeline::emitEvent(const ImportEvent &ev) {
     EventCallback cb;
     {
         std::lock_guard lock(m_callbackMutex);
@@ -99,7 +99,7 @@ Result<EntityId> ImportPipeline::enqueueImport(const ImportRequest &request) {
         m_jobStops.emplace(jobId, stopSrc);
     }
 
-    emit(ImportEvent{jobId, {}, request.pathUtf8, ImportStage::Queued, std::nullopt, 0.0f,
+    emitEvent(ImportEvent{jobId, {}, request.pathUtf8, ImportStage::Queued, std::nullopt, 0.0f,
                      MediaDiagnosticCode::None, "Queued for validation."});
     m_fastCv.notify_one();
     return Result<EntityId>::success(jobId);
@@ -257,17 +257,17 @@ void ImportPipeline::processFastJob(const FastJob &job, std::stop_token shutdown
     const bool cancelledBeforeStart = shutdownToken.stop_requested() || job.stopSource->stop_requested();
     CancelToken cancel{job.stopSource->get_token(), job.deadline};
     if (cancelledBeforeStart || cancel.isCancelled()) {
-        emit(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Cancelled, std::nullopt, 0.0f,
+        emitEvent(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Cancelled, std::nullopt, 0.0f,
                          MediaDiagnosticCode::None, "Import cancelled."});
         return;
     }
 
     // 1. Validate file.
-    emit(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Validating, std::nullopt, 0.1f,
+    emitEvent(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Validating, std::nullopt, 0.1f,
                      MediaDiagnosticCode::None, "Validating media file."});
     const auto valRes = validateMediaFile(job.request.pathUtf8);
     if (!valRes.ok()) {
-        emit(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Failed, std::nullopt, 0.1f,
+        emitEvent(ImportEvent{job.jobId, {}, job.request.pathUtf8, ImportStage::Failed, std::nullopt, 0.1f,
                          MediaDiagnosticCode::UnknownContainer, valRes.error->message});
         return;
     }
@@ -275,25 +275,25 @@ void ImportPipeline::processFastJob(const FastJob &job, std::stop_token shutdown
     // Check duplicate by canonical path before probing.
     if (const auto existingByPath = m_registry.findByPath(valRes.value->canonicalPath);
         existingByPath.has_value() && m_config.duplicatePolicy != DuplicatePolicy::ImportNew) {
-        emit(ImportEvent{job.jobId, *existingByPath, valRes.value->canonicalPath,
+        emitEvent(ImportEvent{job.jobId, *existingByPath, valRes.value->canonicalPath,
                          ImportStage::Completed, std::nullopt, 1.0f,
                          MediaDiagnosticCode::DuplicateDetected, "Asset already registered at path."});
         return;
     }
 
     if (shutdownToken.stop_requested() || cancel.isCancelled()) {
-        emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Cancelled,
+        emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Cancelled,
                          std::nullopt, 0.2f, MediaDiagnosticCode::None, "Import cancelled."});
         return;
     }
 
     // 2. Fast candidate hash.
-    emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::HashingFast,
+    emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::HashingFast,
                      std::nullopt, 0.25f, MediaDiagnosticCode::None, "Computing fast fingerprint."});
     const auto fastHashRes = computeFastHash(valRes.value->canonicalPath, cancel);
     if (!fastHashRes.ok()) {
         const bool isCancel = (fastHashRes.error->code == ErrorCode::Cancelled);
-        emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath,
+        emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath,
                          isCancel ? ImportStage::Cancelled : ImportStage::Failed,
                          std::nullopt, 0.25f,
                          isCancel ? MediaDiagnosticCode::None : MediaDiagnosticCode::UnreadableFile,
@@ -308,16 +308,16 @@ void ImportPipeline::processFastJob(const FastJob &job, std::stop_token shutdown
 
     // 3. Probe metadata via injected IMediaProber.
     if (m_prober == nullptr) {
-        emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Failed,
+        emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Failed,
                          std::nullopt, 0.5f, MediaDiagnosticCode::None, "No media prober configured."});
         return;
     }
-    emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Probing,
+    emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Probing,
                      std::nullopt, 0.5f, MediaDiagnosticCode::None, "Probing media streams."});
     const auto probeRes = m_prober->probe(valRes.value->canonicalPath, cancel);
     if (!probeRes.ok()) {
         const bool isCancel = (probeRes.error->code == ErrorCode::Cancelled);
-        emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath,
+        emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath,
                          isCancel ? ImportStage::Cancelled : ImportStage::Failed,
                          std::nullopt, 0.5f,
                          cancel.isTimedOut() ? MediaDiagnosticCode::TimeoutExceeded : MediaDiagnosticCode::None,
@@ -342,13 +342,13 @@ void ImportPipeline::processFastJob(const FastJob &job, std::stop_token shutdown
 
     const auto added = m_registry.add(std::move(rec));
     if (!added.ok()) {
-        emit(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Failed,
+        emitEvent(ImportEvent{job.jobId, {}, valRes.value->canonicalPath, ImportStage::Failed,
                          std::nullopt, 0.7f, MediaDiagnosticCode::None, added.error->message});
         return;
     }
 
     const EntityId assetId = *added.value;
-    emit(ImportEvent{job.jobId, assetId, valRes.value->canonicalPath, ImportStage::Registered,
+    emitEvent(ImportEvent{job.jobId, assetId, valRes.value->canonicalPath, ImportStage::Registered,
                      std::nullopt, 0.75f,
                      hasHashCandidate ? MediaDiagnosticCode::DuplicateDetected : MediaDiagnosticCode::None,
                      hasHashCandidate ? "Registered (possible duplicate candidate detected)." : "Registered."});
@@ -377,7 +377,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
             job.assetId, job.kind,
             DerivedArtifactStatus{DerivedArtifactState::Cancelled, {}, "Cancelled."}
         );
-        emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Cancelled,
+        emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Cancelled,
                          job.kind, 0.0f, MediaDiagnosticCode::None, "Derived job cancelled."});
         return;
     }
@@ -387,7 +387,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
         job.assetId, job.kind,
         DerivedArtifactStatus{DerivedArtifactState::Running, {}, {}}
     );
-    emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::GeneratingDerived,
+    emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::GeneratingDerived,
                      job.kind, 0.8f, MediaDiagnosticCode::None, "Generating derived artifact."});
 
     if (job.kind == DerivedArtifactKind::FullSha256) {
@@ -401,7 +401,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
                     {}, shaRes.error->message
                 }
             );
-            emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
+            emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
                              isCancel ? ImportStage::Cancelled : ImportStage::Completed,
                              job.kind, 1.0f,
                              isCancel ? MediaDiagnosticCode::None : MediaDiagnosticCode::SidecarFailed,
@@ -413,7 +413,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
             job.assetId, job.kind,
             DerivedArtifactStatus{DerivedArtifactState::Ready, *shaRes.value, {}}
         );
-        emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
+        emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
                          job.kind, 1.0f, MediaDiagnosticCode::None, "Full SHA-256 ready."});
         return;
     }
@@ -444,7 +444,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
                 }
             );
             // Primary asset stays Online even if thumbnail fails.
-            emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
+            emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
                              isCancel ? ImportStage::Cancelled : ImportStage::Completed,
                              job.kind, 1.0f,
                              isCancel ? MediaDiagnosticCode::None : MediaDiagnosticCode::SidecarFailed,
@@ -461,7 +461,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
                 job.assetId, job.kind,
                 DerivedArtifactStatus{DerivedArtifactState::Failed, key, diskRes.error->message}
             );
-            emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
+            emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
                              job.kind, 1.0f, MediaDiagnosticCode::SidecarFailed, diskRes.error->message});
             return;
         }
@@ -470,7 +470,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
             job.assetId, job.kind,
             DerivedArtifactStatus{DerivedArtifactState::Ready, key, {}}
         );
-        emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
+        emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
                          job.kind, 1.0f, MediaDiagnosticCode::None, "Poster thumbnail ready."});
         return;
     }
@@ -499,7 +499,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
                 }
             );
             // Primary asset stays Online even if waveform fails.
-            emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
+            emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath,
                              isCancel ? ImportStage::Cancelled : ImportStage::Completed,
                              job.kind, 1.0f,
                              isCancel ? MediaDiagnosticCode::None : MediaDiagnosticCode::SidecarFailed,
@@ -510,7 +510,7 @@ void ImportPipeline::processHeavyJob(const HeavyJob &job, std::stop_token shutdo
             job.assetId, job.kind,
             DerivedArtifactStatus{DerivedArtifactState::Ready, key, {}}
         );
-        emit(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
+        emitEvent(ImportEvent{job.jobId, job.assetId, rec.canonicalPath, ImportStage::Completed,
                          job.kind, 1.0f, MediaDiagnosticCode::None, "Waveform ready."});
     }
 }

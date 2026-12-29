@@ -95,7 +95,7 @@ private:
 
     static std::string dedupeKey(const EntityId &assetId, DerivedArtifactKind kind);
 
-    void emit(const ImportEvent &ev);
+    void emitEvent(const ImportEvent &ev);
     void fastWorkerLoop(std::stop_token shutdownToken);
     void heavyWorkerLoop(std::stop_token shutdownToken);
     void processFastJob(const FastJob &job, std::stop_token shutdownToken);
