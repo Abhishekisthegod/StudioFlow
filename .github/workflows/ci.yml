@@ -186,5 +186,13 @@ jobs:
         run: ctest --preset windows-msvc-release -N
       - name: Run all 10 QtTest unit and integration tests
         run: ctest --preset windows-msvc-release --output-on-failure --no-tests=error
+      - name: Dump verbose test_media_ffmpeg output on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $exe = ".\build\windows-msvc-release\tests\test_media_ffmpeg.exe"
+          if (Test-Path $exe) {
+              & $exe -v1 -o -,txt
+          }
       - name: Smoke check CLI config flag
         run: .\build\windows-msvc-release\studioflow.exe --check-config --backend-url http://127.0.0.1:8000
