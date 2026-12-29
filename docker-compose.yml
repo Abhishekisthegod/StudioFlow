@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: studioflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-studioflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-studioflow}
+      POSTGRES_DB: ${POSTGRES_DB:-studioflow}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - studioflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-studioflow} -d ${POSTGRES_DB:-studioflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: studioflow-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      STUDIOFLOW_ENVIRONMENT: ${STUDIOFLOW_ENVIRONMENT:-development}
+      STUDIOFLOW_LOG_LEVEL: ${STUDIOFLOW_LOG_LEVEL:-INFO}
+      STUDIOFLOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-studioflow}:${POSTGRES_PASSWORD:-studioflow}@postgres:5432/${POSTGRES_DB:-studioflow}
+      STUDIOFLOW_CORS_ORIGINS: '${STUDIOFLOW_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:8000"]}'
+    ports:
+      - "${STUDIOFLOW_BACKEND_PORT:-8000}:8000"
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/alembic:/app/alembic
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+volumes:
+  studioflow_pgdata:
