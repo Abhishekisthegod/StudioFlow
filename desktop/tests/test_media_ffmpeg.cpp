@@ -116,10 +116,13 @@ private slots:
             QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("testsrc2=size=320x180:rate=24:duration=2"),
             QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("sine=frequency=1000:sample_rate=48000:duration=2"),
             QStringLiteral("-c:v"), QStringLiteral("mpeg4"), QStringLiteral("-q:v"), QStringLiteral("5"),
+            QStringLiteral("-vf"), QStringLiteral("format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"),
             QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p"),
             QStringLiteral("-color_primaries"), QStringLiteral("bt709"),
             QStringLiteral("-color_trc"), QStringLiteral("bt709"),
             QStringLiteral("-colorspace"), QStringLiteral("bt709"),
+            QStringLiteral("-color_range"), QStringLiteral("tv"),
+            QStringLiteral("-movflags"), QStringLiteral("+write_colr"),
             QStringLiteral("-c:a"), QStringLiteral("aac"), QStringLiteral("-ac"), QStringLiteral("2"),
             QStringLiteral("-b:a"), QStringLiteral("128k"),
             m_mp4Path
@@ -154,12 +157,12 @@ private slots:
             m_mkvPath
         }, "clip.mkv");
 
-        // 5. WAV audio-only (48 kHz stereo PCM, 1 kHz sine at 0.8 amplitude)
+        // 5. WAV audio-only (48 kHz stereo PCM, 1 kHz sine scaled from lavfi default 0.125 to 0.80 peak on both channels)
         gen({
             QStringLiteral("-y"), QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error"),
             QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("sine=frequency=1000:sample_rate=48000:duration=2"),
-            QStringLiteral("-af"), QStringLiteral("volume=0.8"),
-            QStringLiteral("-c:a"), QStringLiteral("pcm_s16le"), QStringLiteral("-ac"), QStringLiteral("2"),
+            QStringLiteral("-af"), QStringLiteral("pan=stereo|c0=6.4*c0|c1=6.4*c0"),
+            QStringLiteral("-c:a"), QStringLiteral("pcm_s16le"),
             m_wavPath
         }, "sine_48k.wav");
 
@@ -240,7 +243,9 @@ private slots:
             QCOMPARE(v.rotationDeg, 0);
             QCOMPARE(v.pixelFormat, std::string("yuv420p"));
             QVERIFY(!v.isVfr);
-            QVERIFY(!v.colorPrimaries.empty());
+            QCOMPARE(v.colorPrimaries, std::string("bt709"));
+            QCOMPARE(v.colorTransfer, std::string("bt709"));
+            QCOMPARE(v.colorMatrix, std::string("bt709"));
 
             const auto &a = m.audioStreams.front();
             QCOMPARE(a.sampleRate, 48000);
@@ -410,8 +415,8 @@ private slots:
             const int32_t b = std::abs(static_cast<int32_t>(pk.maxVal));
             maxAbsPeak = std::max<int16_t>(maxAbsPeak, static_cast<int16_t>(std::max(a, b)));
         }
-        // 1 kHz sine at 0.8 amplitude should exceed 0.5 full-scale (> 16384).
-        QVERIFY2(maxAbsPeak > 16384, qPrintable(QString::number(maxAbsPeak)));
+        // 1 kHz sine at 0.80 amplitude -> ~26214 peak (allow small resampling/rounding tolerance).
+        QVERIFY2(maxAbsPeak >= 24000 && maxAbsPeak <= 28000, qPrintable(QString::number(maxAbsPeak)));
     }
 
     void rejectsMalformedAndUnsupportedFiles() {
